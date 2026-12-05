@@ -4,7 +4,6 @@ import { type Comment ,type Column , type Prisma , type ProjectRole , type Task 
 
 import { deriveStoryStatusId, getColumnOrderUpdates , getLifecycleDatesForStatus, parseDueDate } from "../lib/workflowUtils.js";
 import type { AuthenticatedRequest } from "../types/auth.js";
-import { serialize } from "node:v8";
 import {
   buildTaskNotificationPath,
   createNotifications,
@@ -166,7 +165,8 @@ const getLifecycleDates = async (
     statusId,
     currentResolvedAt,
     currentClosedAt,
-    board?.resolvedColumnId === statusId ? new Date() : undefined
+    undefined,
+    board?.resolvedColumnId ?? null
   );
 };
 const getInitialStoryColumn = async (boardId: string) => {

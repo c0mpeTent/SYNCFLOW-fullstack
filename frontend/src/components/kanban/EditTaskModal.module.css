@@ -151,7 +151,7 @@
 }
 
 .saveBtn {
-  background-color: #0052cc; /* Standard Jira blue */
+  background-color: #0052cc; /* Primary enterprise accent */
   color: white;
   border: none;
   padding: 8px 20px;

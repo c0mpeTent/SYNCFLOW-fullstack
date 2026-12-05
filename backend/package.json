@@ -1,18 +1,29 @@
 {
-  "name": "backend",
+  "name": "syncflow-api",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Server-authoritative workflow state machine, dual-token session layer, and multi-tenant RBAC API for SyncFlow",
+  "main": "dist/main.js",
   "scripts": {
-    "test": "NODE_ENV=test node --loader ts-node/esm --test src/tests/*.test.ts",
     "dev": "nodemon --watch 'src/**/*.ts' --exec 'node --loader ts-node/esm' src/main.ts",
     "prisma:generate": "prisma generate",
     "build": "npm run prisma:generate && tsc -p tsconfig.json",
+    "test": "npm run test:unit",
+    "test:unit": "npm run build && node --test dist/tests/*.unit.test.js",
+    "test:integration": "npm run build && NODE_ENV=test node --test dist/tests/auth.test.js dist/tests/project.test.js dist/tests/workflow.test.js",
     "postinstall": "prisma generate"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "workflow-engine",
+    "state-machine",
+    "kanban",
+    "rbac",
+    "jwt",
+    "express",
+    "prisma",
+    "mongodb",
+    "typescript"
+  ],
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "@prisma/client": "^5.22.0",

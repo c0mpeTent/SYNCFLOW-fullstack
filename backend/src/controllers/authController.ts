@@ -162,7 +162,6 @@ const getAuthenticatedUser = async (req: Request, res: Response) => {
 export const register = async (req: Request, res: Response) => {
   try {
     const { email, password, name } = req.body;
-    console.log(email, password, name);
 
     if (!email || !password || !name) {
       return res.status(400).json({ message: "All fields are required" });

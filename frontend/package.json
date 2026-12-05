@@ -1,7 +1,8 @@
 {
-  "name": "frontend",
+  "name": "syncflow-web",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "Enterprise collaborative Kanban & workflow management client with controlled optimistic UI and automated rollback",
   "type": "module",
   "scripts": {
     "dev": "vite",

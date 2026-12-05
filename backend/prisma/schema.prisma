@@ -8,24 +8,24 @@ datasource db {
 }
 
 model User {
-  id              String          @id @default(auto()) @map("_id") @db.ObjectId
-  email           String          @unique
-  password        String          // hashed
-  name            String
-  avatarUrl       String
-  memberships     ProjectMember[]
-  refreshTokens   RefreshToken[]
-  createdTasks    Task[]         @relation("Reporter")
-  assignedTasks   Task[]         @relation("Assignee")
-  comments Comment[]
-  notifications   Notification[]
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
+  id            String          @id @default(auto()) @map("_id") @db.ObjectId
+  email         String          @unique
+  password      String          // Bcrypt password digest
+  name          String
+  avatarUrl     String
+  memberships   ProjectMember[]
+  refreshTokens RefreshToken[]
+  createdTasks  Task[]          @relation("Reporter")
+  assignedTasks Task[]          @relation("Assignee")
+  comments      Comment[]
+  notifications Notification[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
 }
 
 model RefreshToken {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  tokenHash String   @unique
+  tokenHash String   @unique // SHA-256 digest of opaque refresh token
   userId    String   @db.ObjectId
   user      User     @relation(fields: [userId], references: [id])
   expiresAt DateTime
@@ -40,36 +40,37 @@ enum ProjectRole {
 }
 
 model Project {
-  id           String          @id @default(auto()) @map("_id") @db.ObjectId
-  name         String    
-  description  String?
-  ownerId      String           @db.ObjectId    
-  isArchived   Boolean         @default(false)
-  members      ProjectMember[]
-  boards       Board[]
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
+  id          String          @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  description String?
+  ownerId     String          @db.ObjectId
+  isArchived  Boolean         @default(false)
+  members     ProjectMember[]
+  boards      Board[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
 }
 
 model ProjectMember {
-  id        String             @id @default(auto()) @map("_id") @db.ObjectId
-  role      ProjectRole 
-  userId    String             @db.ObjectId
-  user      User               @relation(fields: [userId], references: [id])
-  projectId String             @db.ObjectId
-  project   Project            @relation(fields: [projectId], references: [id])
-  @@unique([userId, projectId]) // A user has only one role per project
+  id        String      @id @default(auto()) @map("_id") @db.ObjectId
+  role      ProjectRole
+  userId    String      @db.ObjectId
+  user      User        @relation(fields: [userId], references: [id])
+  projectId String      @db.ObjectId
+  project   Project     @relation(fields: [projectId], references: [id])
+
+  @@unique([userId, projectId]) // Enforces single tenant role per user per project
 }
 
 model Board {
-  id                 String               @id @default(auto()) @map("_id") @db.ObjectId
+  id                 String              @id @default(auto()) @map("_id") @db.ObjectId
   name               String
-  projectId          String               @db.ObjectId
-  project            Project              @relation(fields: [projectId], references: [id])
+  projectId          String              @db.ObjectId
+  project            Project             @relation(fields: [projectId], references: [id])
   columns            Column[]
   tasks              Task[]
-  leftToRightOnly    Boolean?             @default(false)
-  resolvedColumnId   String?              @db.ObjectId
+  leftToRightOnly    Boolean?            @default(false)
+  resolvedColumnId   String?             @db.ObjectId
   invalidTransitions InvalidTransition[]
 }
 
@@ -84,15 +85,14 @@ model InvalidTransition {
   @@unique([boardId, fromColumnId, toColumnId])
 }
 
-
 model Column {
-  id        String             @id @default(auto()) @map("_id") @db.ObjectId
-  name      String             // e.g., "To Do", "In Progress" [cite: 106]
-  order     Int                // For reordering columns [cite: 111]
-  wipLimit  Int?               // Mandatory: Must block invalid moves if full 
-  boardId   String             @db.ObjectId
-  board     Board              @relation(fields: [boardId], references: [id])
-  tasks     Task[]
+  id       String @id @default(auto()) @map("_id") @db.ObjectId
+  name     String // Workflow stage label (e.g., "To Do", "In Progress", "Done")
+  order    Int    // Zero-based stage sequence index for directional transition rules
+  wipLimit Int?   // Per-stage Work-In-Progress capacity ceiling (null/0 = unlimited)
+  boardId  String @db.ObjectId
+  board    Board  @relation(fields: [boardId], references: [id])
+  tasks    Task[]
 }
 
 enum TaskType {
@@ -109,38 +109,38 @@ enum Priority {
 }
 
 model Task {
-  id            String          @id @default(auto()) @map("_id") @db.ObjectId
-  title         String 
-  description   String 
-  type          TaskType        // Linked to Column name
-  priority      Priority        @default(MEDIUM) 
-  dueDate       DateTime? 
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  title       String
+  description String
+  type        TaskType
+  priority    Priority  @default(MEDIUM)
+  dueDate     DateTime?
 
-  // Parent-Child Hierarchy 
-  parentStoryId String?   @db.ObjectId
-  parentStory   Task?     @relation("StoryChildren", fields: [parentStoryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  subTasks      Task[]    @relation("StoryChildren")
+  // Hierarchical Work-Item Linkage (Story -> Task | Bug)
+  parentStoryId String? @db.ObjectId
+  parentStory   Task?   @relation("StoryChildren", fields: [parentStoryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  subTasks      Task[]  @relation("StoryChildren")
 
-  // Audit Trail 
-  // Stores history like: { event: "STATUS_CHANGE", old: "To Do", new: "In Progress", time: Date }
-  history       Json[]
+  // Immutable Event-Driven Audit Trail
+  // Structured entries: { event, createdAt, actorId, actorName, message, oldValue, newValue, ... }
+  history Json[]
 
-  // Timestamps 
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  resolvedAt    DateTime?
-  closedAt      DateTime?
+  // Automated Server-Managed Lifecycle Timestamps
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  resolvedAt DateTime?
+  closedAt   DateTime?
 
-  // Relations
-  boardId       String    @db.ObjectId
-  board         Board     @relation(fields: [boardId], references: [id])
-  status        Column    @relation(fields: [statusId], references: [id])
-  statusId      String    @db.ObjectId
-  reporterId    String    @db.ObjectId
-  reporter      User      @relation("Reporter", fields: [reporterId], references: [id])
-  assigneeId    String?   @db.ObjectId
-  assignee      User?     @relation("Assignee", fields: [assigneeId], references: [id])
-  comments      Comment[]
+  // Domain Relations
+  boardId    String    @db.ObjectId
+  board      Board     @relation(fields: [boardId], references: [id])
+  status     Column    @relation(fields: [statusId], references: [id])
+  statusId   String    @db.ObjectId
+  reporterId String    @db.ObjectId
+  reporter   User      @relation("Reporter", fields: [reporterId], references: [id])
+  assigneeId String?   @db.ObjectId
+  assignee   User?     @relation("Assignee", fields: [assigneeId], references: [id])
+  comments   Comment[]
 }
 
 model Comment {
@@ -163,7 +163,6 @@ enum NotificationType {
   TASK_CREATED
   TASK_LINKED_TO_STORY
 }
-
 
 model Notification {
   id         String           @id @default(auto()) @map("_id") @db.ObjectId

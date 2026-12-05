@@ -11,8 +11,6 @@ const AuthForm: React.FC = () => {
 
   const OnSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const mode = isLogin ? "login" : "singup";
-    console.log("summited " + email + " " + password + " in mode : " + mode);
     // 1. determine the correct endpoint
     const backendUrl = import.meta.env.VITE_BACKEND_ORIGIN;
     const endpoint = isLogin ? "/api/auth/login" : "/api/auth/register";
